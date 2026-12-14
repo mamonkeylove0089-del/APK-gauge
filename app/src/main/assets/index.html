@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SmartGauge Pro APK</title>
+  <style>
+    :root {
+      --bg: #05080f;
+      --panel: #0c1322;
+      --panel2: #121d33;
+      --border: #1e3252;
+      --accent: #0095ff;
+      --red: #00d4ff;
+      --cyan: #00e5ff;
+      --green: #00e676;
+      --yellow: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); max-width: 460px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; padding-bottom: 74px; }
+
+    /* Header */
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px; background: #0f131c; border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .brand { font-weight: 800; font-size: 15px; letter-spacing: 0.6px; display: flex; align-items: center; gap: 8px; }
+    .brand span { color: var(--accent); }
+    .status-pills { display: flex; gap: 6px; }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px;
+      background: var(--panel2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .pill.on { border-color: var(--green); color: var(--green); background: rgba(0,230,118,0.1); }
+    .pill.ecu { border-color: var(--accent); color: var(--accent); background: rgba(255,90,31,0.1); }
+
+    /* Content */
+    .page { display: none; padding: 12px; gap: 12px; flex-direction: column; }
+    .page.active { display: flex; }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    }
+    .card-title {
+      font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase;
+      letter-spacing: 0.8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: 700;
+      font-size: 14px; cursor: pointer; transition: 0.15s; color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--red));
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn.secondary { background: var(--panel2); border: 1px solid var(--border); color: var(--text); }
+    .btn.cyan { background: linear-gradient(135deg, #00b8d4, #0091ea); }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* Telemetry Grid */
+    .rpm-box { text-align: center; padding: 10px 0; }
+    .rpm-val { font-size: 44px; font-weight: 900; color: var(--text); line-height: 1; }
+    .rpm-unit { font-size: 12px; color: var(--accent); font-weight: 700; letter-spacing: 1px; }
+    .rpm-bar-bg { height: 12px; background: #0a0d12; border-radius: 6px; overflow: hidden; margin-top: 10px; border: 1px solid var(--border); }
+    .rpm-bar-fill { height: 100%; width: 45%; background: linear-gradient(90deg, var(--cyan), var(--yellow), var(--red)); transition: width 0.2s; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .metric { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .metric-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .metric-val { font-size: 24px; font-weight: 800; margin-top: 4px; color: var(--cyan); }
+    .metric-val.warn { color: var(--yellow); }
+    .metric-val.hot { color: var(--accent); }
+
+    /* Flash Steps */
+    .step-box {
+      background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .step-num { font-size: 11px; font-weight: 800; color: var(--accent); }
+    .step-name { font-size: 13px; font-weight: 700; margin-top: 2px; }
+    .step-sub { font-size: 11px; color: var(--muted); }
+    .progress-wrap { background: #0a0d12; border: 1px solid var(--border); border-radius: 8px; height: 18px; overflow: hidden; margin: 10px 0; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width 0.2s; }
+
+    /* GPS & Turn-by-Turn */
+    .nav-banner {
+      background: linear-gradient(135deg, #162235, #0f1724); border: 1px solid var(--cyan);
+      border-radius: 12px; padding: 14px; display: flex; align-items: center; gap: 14px;
+    }
+    .nav-icon {
+      width: 52px; height: 52px; border-radius: 12px; background: rgba(0,229,255,0.12);
+      border: 1px solid var(--cyan); display: flex; align-items: center; justify-content: center;
+      font-size: 26px; flex-shrink: 0;
+    }
+    .nav-dist { font-size: 22px; font-weight: 900; color: var(--cyan); }
+    .nav-text { font-size: 15px; font-weight: 700; color: var(--text); margin-top: 2px; }
+
+    .route-list { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; }
+    .route-item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--panel2); padding: 8px 10px; border-radius: 8px; font-size: 12px;
+      border-left: 3px solid var(--accent);
+    }
+
+    input, select {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0d1118; color: var(--text); font-size: 13px; margin-bottom: 8px;
+    }
+
+    .log-box {
+      background: #080a0f; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px; font-family: monospace; font-size: 11px; color: #7dd3fc;
+      height: 90px; overflow-y: auto;
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 460px; background: #0f131c; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr); z-index: 30;
+    }
+    .nav-btn {
+      padding: 10px 4px; text-align: center; font-size: 11px; font-weight: 700;
+      color: var(--muted); cursor: pointer; border-top: 2px solid transparent;
+    }
+    .nav-btn.active { color: var(--accent); border-top-color: var(--accent); background: rgba(255,90,31,0.06); }
+    .nav-btn div { font-size: 18px; margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="brand">⚡ Smart<span>Gauge</span> <small style="font-size:10px; color:var(--muted); font-weight:600;">MoterSpeed</small></div>
+    <div class="status-pills">
+      <div id="blePill" class="pill">BLE: OFF</div>
+      <div id="ecuPill" class="pill ecu">ECU: K-LINE</div>
+    </div>
+  </div>
+
+  <!-- 1. โหมดเชื่อมต่อ -->
+  <div id="page-connect" class="page active">
+    <div class="card">
+      <div class="card-title">การเชื่อมต่อบลูทูธ (BLE) <span id="devName">SmartGauge</span></div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+        Service UUID: <code>7a1c0001-5b8e-4f6a-9a53-3c6f2b1d0e01</code>
+      </p>
+      <div class="btn-row">
+        <button class="btn" onclick="connectBle()">🔗 สแกนและเชื่อมต่อ</button>
+        <button class="btn secondary" onclick="toggleDemo()">🎮 โหมดจำลอง (Demo)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">โปรไฟล์รถ (Bike Profile)</div>
+      <select id="bikeProfile">
+        <option value="HONDA 6-PIN">HONDA 6-PIN (Redline 11,000 RPM)</option>
+        <option value="WAVE 110i">HONDA WAVE 110i (Table 0x11)</option>
+        <option value="CUSTOM">CUSTOM K-LINE</option>
+      </select>
+      <div class="card-title" style="margin-top:8px;">บันทึกการสื่อสาร (BLE Log)</div>
+      <div id="bleLog" class="log-box">[SYSTEM] พร้อมเชื่อมต่อ SmartGauge...</div>
+    </div>
+  </div>
+
+  <!-- 2. โหมดดูค่า -->
+  <div id="page-telemetry" class="page">
+    <div class="card">
+      <div class="card-title">รอบเครื่องยนต์ (RPM) <span style="color:var(--accent)">LIVE</span></div>
+      <div class="rpm-box">
+        <div id="valRpm" class="rpm-val">0</div>
+        <div class="rpm-unit">RPM</div>
+        <div class="rpm-bar-bg"><div id="rpmBar" class="rpm-bar-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="metric">
+        <div class="metric-lbl">ความเร็ว (SPEED)</div>
+        <div id="valSpeed" class="metric-val">0 <span style="font-size:12px">km/h</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-lbl">ส่วนผสม (AFR)</div>
+        <div id="valAfr" class="metric-val warn">14.7</div>
+      </div>
+      <div class="metric">
+        <div class="metric-lbl">อุณหภูมิน้ำ (ECT)</div>
+        <div id="valTemp" class="metric-val hot">82 °C</div>
+      </div>
+      <div class="metric">
+        <div class="metric-lbl">แรงดันแบต (BATT)</div>
+        <div id="valVolt" class="metric-val">13.8 V</div>
+      </div>
+      <div class="metric">
+        <div class="metric-lbl">เปิดลิ้นเร่ง (TPS)</div>
+        <div id="valTps" class="metric-val">0 %</div>
+      </div>
+      <div class="metric">
+        <div class="metric-lbl">ไฟจุดระเบิด (IGN)</div>
+        <div id="valIgn" class="metric-val">15.0°</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. โหมดแฟลชไฟล์จูนรถ -->
+  <div id="page-flash" class="page">
+    <div class="card">
+      <div class="card-title">แฟลชไฟล์ลงกล่อง ECU <span style="color:var(--accent)">ECU WRITE</span></div>
+
+      <div class="step-box">
+        <div>
+          <div class="step-num">01 • เลือกไฟล์ BIN</div>
+          <div id="binName" class="step-name">03-H01_8000_0_WAVE110I_EASY.bin</div>
+          <div class="step-sub">ขนาด: 64 KB • BIN IMAGE</div>
+        </div>
+        <input type="file" id="binInput" accept=".bin" style="display:none" onchange="onSelectBin(this)" />
+        <button class="btn secondary" style="width:auto; padding:8px 12px; font-size:12px;" onclick="document.getElementById('binInput').click()">เปลี่ยนไฟล์</button>
+      </div>
+
+      <div class="step-box">
+        <div>
+          <div class="step-num">02 • กล่อง ECU</div>
+          <div id="ecuIdText" class="step-name">38770-K03-H01 (Keihin)</div>
+          <div class="step-sub">เงื่อนไข: ดับเครื่อง (0 RPM) • แบต 11.8–15.5V</div>
+        </div>
+        <span style="color:var(--green); font-weight:800; font-size:12px;">READY</span>
+      </div>
+
+      <div class="progress-wrap"><div id="flashBar" class="progress-fill"></div></div>
+      <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:10px;">
+        <span id="flashStatus" style="color:var(--muted)">พร้อมส่งไฟล์เข้าเกจ</span>
+        <span id="flashPct" style="font-weight:800; color:var(--accent)">0%</span>
+      </div>
+
+      <button class="btn" onclick="startFlash()">⚡ FLASH ECU (ส่งไฟล์และเขียนกล่อง)</button>
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn secondary" onclick="logBle('เปิดโหมดจูนตาราง XDF')">📊 จูน XDF</button>
+        <button class="btn secondary" onclick="resetFlash()">🗑️ ลบไฟล์พัก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. โหมด GPS เชื่อมโทรศัพท์ & สร้างเส้นทาง -->
+  <div id="page-gps" class="page">
+    <div class="nav-banner">
+      <div id="navIcon" class="nav-icon">⬆️</div>
+      <div>
+        <div id="navDist" class="nav-dist">500 เมตร</div>
+        <div id="navText" class="nav-text">ตรงไปตามเส้นทาง</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">พิกัด GPS โทรศัพท์ (Real-time → SmartGauge)</div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div class="metric" style="padding:8px 10px;">
+          <div class="metric-lbl">LAT / LON</div>
+          <div id="gpsCoord" style="font-size:12px; font-weight:700; color:var(--text); margin-top:2px;">13.7563, 100.5018</div>
+        </div>
+        <div class="metric" style="padding:8px 10px;">
+          <div class="metric-lbl">GPS SPEED / HDG</div>
+          <div id="gpsSpd" style="font-size:12px; font-weight:700; color:var(--cyan); margin-top:2px;">0.0 km/h • 0°</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn cyan" onclick="startGpsStream()">📡 ส่งพิกัดเรียลไทม์</button>
+        <button class="btn secondary" onclick="openGoogleMaps()">🗺️ เปิด Google นำทาง</button>
+      </div>
+      <button class="btn secondary" style="margin-top:8px;" onclick="clearRoute()">🧹 ล้างเส้นทาง (0x05)</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">สร้างเส้นทางนำทาง (Turn-by-Turn Text)</div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
+        <select id="turnType">
+          <option value="0|⬆️|ตรงไป">⬆️ ตรงไป</option>
+          <option value="1|⬅️|เลี้ยวซ้าย">⬅️ เลี้ยวซ้าย</option>
+          <option value="2|➡️|เลี้ยวขวา">➡️ เลี้ยวขวา</option>
+          <option value="5|↩️|กลับรถ">↩️ กลับรถ</option>
+          <option value="6|🏁|ถึงจุดหมาย">🏁 ถึงจุดหมาย</option>
+        </select>
+        <input id="turnDist" type="number" value="500" placeholder="ระยะทาง (เมตร)" />
+      </div>
+      <button class="btn secondary" onclick="addWaypoint()" style="margin-bottom:10px;">➕ เพิ่มคำสั่งนำทาง & ส่งเข้าเกจ (0x04)</button>
+
+      <div id="routeList" class="route-list">
+        <div class="route-item"><span>⬆️ ตรงไป 500 เมตร</span><span style="color:var(--cyan)">0x04</span></div>
+        <div class="route-item"><span>⬅️ เลี้ยวซ้าย 150 เมตร</span><span style="color:var(--cyan)">0x04</span></div>
+        <div class="route-item"><span>➡️ เลี้ยวขวา 80 เมตร</span><span style="color:var(--cyan)">0x04</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <div class="nav-btn active" onclick="switchTab('connect', this)"><div>🔗</div>เชื่อมต่อ</div>
+    <div class="nav-btn" onclick="switchTab('telemetry', this)"><div>📊</div>ดูค่า</div>
+    <div class="nav-btn" onclick="switchTab('flash', this)"><div>⚡</div>แฟลชจูน</div>
+    <div class="nav-btn" onclick="switchTab('gps', this)"><div>🧭</div>GPS นำทาง</div>
+  </div>
+
+  <script>
+    let demoMode = false;
+    let demoTimer = null;
+    let gpsActive = false;
+
+    function switchTab(id, el) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('page-' + id).classList.add('active');
+      el.classList.add('active');
+    }
+
+    function logBle(msg) {
+      const box = document.getElementById('bleLog');
+      box.innerHTML += `<br>> ${msg}`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function connectBle() {
+      if (window.AndroidBridge) {
+        logBle('กำลังสแกนหา SmartGauge...');
+        window.AndroidBridge.scanAndConnect();
+      } else {
+        logBle('ไม่พบ AndroidBridge (เปิดโหมด Demo เพื่อทดสอบบนเบราว์เซอร์)');
+        toggleDemo();
+      }
+    }
+
+    function onBleState(connected, name) {
+      const pill = document.getElementById('blePill');
+      pill.textContent = connected ? `BLE: ${name}` : 'BLE: OFF';
+      pill.classList.toggle('on', connected);
+      logBle(connected ? `เชื่อมต่อ ${name} สำเร็จ` : 'ตัดการเชื่อมต่อแล้ว');
+    }
+
+    function onBleData(hex) {
+      logBle(`RX << ${hex}`);
+    }
+
+    function openGoogleMaps() {
+      if (!gpsActive) startGpsStream();
+      window.open('https://maps.google.com', '_blank');
+      logBle('เปิด Google Maps พร้อมส่งพิกัด GPS ไปยัง SmartGauge');
+    }
+
+    function toggleDemo() {
+      demoMode = !demoMode;
+      onBleState(demoMode, 'DEMO');
+      if (demoMode) {
+        demoTimer = setInterval(() => {
+          const rpm = Math.floor(1400 + Math.random() * 8200);
+          document.getElementById('valRpm').textContent = rpm;
+          document.getElementById('rpmBar').style.width = Math.min(100, (rpm / 11000) * 100) + '%';
+          document.getElementById('valSpeed').innerHTML = `${Math.floor(rpm / 95)} <span style="font-size:12px">km/h</span>`;
+          document.getElementById('valAfr').textContent = (12.8 + Math.random() * 2.1).toFixed(1);
+          document.getElementById('valTps').textContent = Math.floor((rpm / 11000) * 100) + ' %';
+        }, 300);
+      } else {
+        clearInterval(demoTimer);
+      }
+    }
+
+    // Flash Simulation
+    function onSelectBin(input) {
+      if (input.files && input.files[0]) {
+        document.getElementById('binName').textContent = input.files[0].name;
+      }
+    }
+    function startFlash() {
+      let pct = 0;
+      document.getElementById('flashStatus').textContent = 'กำลังส่งไฟล์เข้ากล่อง ECU...';
+      const t = setInterval(() => {
+        pct += 10;
+        document.getElementById('flashBar').style.width = pct + '%';
+        document.getElementById('flashPct').textContent = pct + '%';
+        if (pct >= 100) {
+          clearInterval(t);
+          document.getElementById('flashStatus').textContent = '✅ แฟลชไฟล์สำเร็จ! ปิด-เปิดสวิตช์กุญแจ';
+          logBle('ECU FLASH 100% COMPLETE');
+        }
+      }, 250);
+    }
+    function resetFlash() {
+      document.getElementById('flashBar').style.width = '0%';
+      document.getElementById('flashPct').textContent = '0%';
+      document.getElementById('flashStatus').textContent = 'พร้อมส่งไฟล์เข้าเกจ';
+    }
+
+    // GPS & BLE Packet Encoder (0x01 POS, 0x04 INSTR, 0x05 CLEAR)
+    function toHexInt32LE(val) {
+      const buf = new ArrayBuffer(4);
+      new DataView(buf).setInt32(0, val, true);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function toHexUint16LE(val) {
+      const buf = new ArrayBuffer(2);
+      new DataView(buf).setUint16(0, val, true);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function startGpsStream() {
+      gpsActive = !gpsActive;
+      if (window.AndroidBridge) {
+        gpsActive ? window.AndroidBridge.startGps() : window.AndroidBridge.stopGps();
+      } else if (gpsActive) {
+        onGpsUpdate(13.756331, 100.501765, 64.5, 90.0, 5);
+      }
+      logBle(gpsActive ? 'เริ่มส่งพิกัด GPS แบบเรียลไทม์ (0x01)' : 'หยุดส่งพิกัด GPS');
+    }
+
+    function onGpsUpdate(lat, lon, speedKmh, heading, acc) {
+      document.getElementById('gpsCoord').textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+      document.getElementById('gpsSpd').textContent = `${speedKmh.toFixed(1)} km/h • ${Math.round(heading)}°`;
+
+      // Encode 0x01 POS packet for SmartGauge
+      const hex = '01' +
+        toHexInt32LE(Math.round(lat * 1e6)) +
+        toHexInt32LE(Math.round(lon * 1e6)) +
+        toHexUint16LE(Math.round(speedKmh * 10)) +
+        toHexUint16LE(Math.round(heading * 10)) +
+        Math.min(255, Math.round(acc)).toString(16).padStart(2, '0');
+
+      if (window.AndroidBridge) window.AndroidBridge.sendPacketHex(hex);
+    }
+
+    function addWaypoint() {
+      const [iconCode, emoji, label] = document.getElementById('turnType').value.split('|');
+      const dist = document.getElementById('turnDist').value || '100';
+      const text = `${label} ${dist}m`;
+
+      document.getElementById('navIcon').textContent = emoji;
+      document.getElementById('navDist').textContent = `${dist} เมตร`;
+      document.getElementById('navText').textContent = label;
+
+      const item = document.createElement('div');
+      item.className = 'route-item';
+      item.innerHTML = `<span>${emoji} ${label} ${dist} เมตร</span><span style="color:var(--cyan)">0x04</span>`;
+      document.getElementById('routeList').prepend(item);
+
+      // Encode 0x04 INSTR: [0x04, icon, lat(4), lon(4), ascii_text...]
+      const asciiHex = Array.from(text).slice(0, 24).map(c => c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
+      const hex = '04' + parseInt(iconCode).toString(16).padStart(2, '0') + toHexInt32LE(13756331) + toHexInt32LE(100501765) + asciiHex;
+      if (window.AndroidBridge) window.AndroidBridge.sendPacketHex(hex);
+      logBle(`ส่งคำสั่งนำทาง (0x04): ${text}`);
+    }
+
+    function clearRoute() {
+      document.getElementById('routeList').innerHTML = '';
+      if (window.AndroidBridge) window.AndroidBridge.sendPacketHex('05');
+      logBle('ล้างเส้นทางบน SmartGauge (0x05)');
+    }
+  </script>
+</body>
+</html>
